@@ -27,3 +27,9 @@ The generator performs input validation and refuses to overwrite an existing pro
 ```powershell
 python -m pytest
 ```
+
+The project also includes a Node.js test suite for the Project Starter Kanban extension:
+
+```powershell
+node --test tests/kanban.test.mjs
+```

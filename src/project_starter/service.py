@@ -1,3 +1,5 @@
+import shutil
+import tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -17,14 +19,19 @@ class ProjectService:
         if project_directory.exists():
             raise FileExistsError(f"Project directory already exists: {project_directory}")
 
-        project_directory.mkdir(parents=True)
-        files = self.preview(options)
-        for relative_path, content in files.items():
-            destination = project_directory / relative_path
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_text(content, encoding="utf-8")
-
-        return project_directory
+        output_directory.mkdir(parents=True, exist_ok=True)
+        staging_directory = Path(tempfile.mkdtemp(prefix=".project-starter-", dir=output_directory))
+        try:
+            files = self.preview(options)
+            for relative_path, content in files.items():
+                destination = staging_directory / relative_path
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(content, encoding="utf-8")
+            staging_directory.rename(project_directory)
+            return project_directory
+        except Exception:
+            shutil.rmtree(staging_directory, ignore_errors=True)
+            raise
 
     def create_archive(
         self,
@@ -40,12 +47,25 @@ class ProjectService:
         if archive_path.exists():
             raise FileExistsError(f"Archive already exists: {archive_path}")
 
-        root = options.name
-        with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
-            for relative_path, content in self.preview(options).items():
-                archive_name = f"{root}/{relative_path}".replace("\\", "/")
-                archive.writestr(archive_name, content)
-        return archive_path
+        temporary_file = tempfile.NamedTemporaryFile(
+            prefix=".project-starter-",
+            suffix=".tmp",
+            dir=archive_path.parent,
+            delete=False,
+        )
+        temporary_path = Path(temporary_file.name)
+        temporary_file.close()
+        try:
+            root = options.name
+            with ZipFile(temporary_path, "w", compression=ZIP_DEFLATED) as archive:
+                for relative_path, content in self.preview(options).items():
+                    archive_name = f"{root}/{relative_path}".replace("\\", "/")
+                    archive.writestr(archive_name, content)
+            temporary_path.replace(archive_path)
+            return archive_path
+        except Exception:
+            temporary_path.unlink(missing_ok=True)
+            raise
 
     def _files_for(self, options: ProjectOptions) -> dict[str, str]:
         name = options.name
@@ -94,5 +114,5 @@ class ProjectService:
         if language == "python":
             return "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with: {python-version: '3.12'}\n      - run: python -m pip install -r requirements.txt\n      - run: python -m pytest\n"
         if language == "typescript":
-            return "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: {node-version: '20', cache: 'npm'}\n      - run: npm install\n      - run: npm run typecheck\n"
-        return "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: {node-version: '20', cache: 'npm'}\n      - run: npm install\n      - run: npm test\n"
+            return "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: {node-version: '20'}\n      - run: npm install\n      - run: npm run typecheck\n      - run: npm test\n"
+        return "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: {node-version: '20'}\n      - run: npm install\n      - run: npm test\n"

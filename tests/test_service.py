@@ -30,7 +30,10 @@ def test_generate_refuses_existing_directory(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.parametrize("name", ["", "../demo", "demo app", "demo/app"])
+@pytest.mark.parametrize(
+    "name",
+    ["", "../demo", "demo app", "demo/app", "CON", "nul.txt", "demo.", "demo "],
+)
 def test_rejects_invalid_project_names(tmp_path: Path, name: str) -> None:
     with pytest.raises(ValueError):
         ProjectService().generate(
@@ -46,6 +49,60 @@ def test_preview_does_not_create_files(tmp_path: Path) -> None:
 
     assert "README.md" in files
     assert "src/index.js" in files
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_generated_node_ci_does_not_require_a_lockfile(tmp_path: Path) -> None:
+    for language in ("javascript", "typescript"):
+        project = ProjectService().generate(
+            ProjectOptions(name=f"{language}-app", language=language),
+            tmp_path,
+        )
+        ci = (project / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        assert "cache: 'npm'" not in ci
+
+    typescript_project = tmp_path / "typescript-app"
+    typescript_ci = (
+        typescript_project / ".github" / "workflows" / "ci.yml"
+    ).read_text(encoding="utf-8")
+    assert "npm run typecheck" in typescript_ci
+    assert "npm test" in typescript_ci
+
+
+def test_generate_failure_removes_staging_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    service = ProjectService()
+
+    def fail_preview(_options: ProjectOptions) -> dict[str, str]:
+        raise OSError("simulated write failure")
+
+    monkeypatch.setattr(service, "_files_for", fail_preview)
+
+    with pytest.raises(OSError, match="simulated write failure"):
+        service.generate(
+            ProjectOptions(name="failed-app", language="python"),
+            tmp_path,
+        )
+
+    assert not (tmp_path / "failed-app").exists()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_archive_failure_removes_temporary_archive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    service = ProjectService()
+    archive_path = tmp_path / "failed-app.zip"
+
+    def fail_preview(_options: ProjectOptions) -> dict[str, str]:
+        raise OSError("simulated archive failure")
+
+    monkeypatch.setattr(service, "_files_for", fail_preview)
+
+    with pytest.raises(OSError, match="simulated archive failure"):
+        service.create_archive(
+            ProjectOptions(name="failed-app", language="javascript"),
+            archive_path,
+        )
+
+    assert not archive_path.exists()
     assert list(tmp_path.iterdir()) == []
 
 
