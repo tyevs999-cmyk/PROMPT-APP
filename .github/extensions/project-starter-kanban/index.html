@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Project Starter Kanban</title>
+    <link rel="stylesheet" href="/board.css">
+    <script src="/board.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">PROJECT STARTER</p>
+          <h1>Kanban board</h1>
+          <p class="subtitle">Keep project work moving, one card at a time.</p>
+        </div>
+      </header>
+
+      <section class="composer" aria-labelledby="add-card-heading">
+        <h2 id="add-card-heading">Add a card</h2>
+        <form id="add-card-form">
+          <div class="form-fields">
+            <label>
+              Title
+              <input name="title" maxlength="160" required autocomplete="off">
+            </label>
+            <label>
+              Description <span class="optional">(optional)</span>
+              <input name="description" maxlength="500" autocomplete="off">
+            </label>
+            <label>
+              Column
+              <select name="column">
+                <option value="backlog">Backlog</option>
+                <option value="in_progress">In progress</option>
+                <option value="done">Done</option>
+              </select>
+            </label>
+            <button class="primary-button" type="submit">Add card</button>
+          </div>
+        </form>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite">Loading board…</p>
+      <section id="board" class="board" aria-label="Kanban board"></section>
+    </main>
+  </body>
+</html>

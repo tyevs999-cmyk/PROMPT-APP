@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "project-starter-kanban",
+      "displayName": "Project Starter Kanban",
+      "description": "Tracks this project's work across Backlog, In progress, and Done.",
+      "actions": [
+        {
+          "name": "add_card",
+          "description": "Adds a card to this project's Kanban board.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "column": {
+                "type": "string",
+                "enum": ["backlog", "in_progress", "done"]
+              }
+            },
+            "required": ["title"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "move_card",
+          "description": "Moves a Kanban card to another column.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "cardId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "column": {
+                "type": "string",
+                "enum": ["backlog", "in_progress", "done"]
+              }
+            },
+            "required": ["cardId", "column"],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "delete_card",
+          "description": "Removes a card from this project's Kanban board.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "cardId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": ["cardId"],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  ]
+}
